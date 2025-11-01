@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: nginx-pv
+spec:
+  storageClassName: manual
+  capacity:
+    storage: 500Mi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: /mnt/data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nginx-pvc
+spec:
+  storageClassName: manual
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod-1
+  namespace: demo
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: node-1
+  containers:
+    - name: nginx
+      image: nginx:1.14.2
+      ports:
+        - containerPort: 80
+      volumeMounts:
+        - mountPath: /data
+          name: nginx-volume-pvc
+      resources:
+        requests:
+          memory: "100Mi"
+          cpu: "0.5"
+        limits:
+          memory: "200Mi"
+          cpu: "0.5"
+  volumes:
+    - name: nginx-volume-pvc
+      persistentVolumeClaim:
+        claimName: nginx-pvc

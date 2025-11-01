@@ -1,0 +1,80 @@
+<!-- Relying on default infinispan cache configms -->
+<!-- <infinispan>
+  <cache-container name="keycloak">
+    <global-state enabled="true">
+      <persistent-location path="/opt/keycloak/data/persistent"/>
+      <shared-persistent-location path="/opt/keycloak/data/shared"/>
+      <temporary-location path="/opt/keycloak/data/tmp"/>
+    </global-state>
+  </cache-container>
+</infinispan> -->
+
+<infinispan
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="urn:infinispan:config:14.0 http://www.infinispan.org/schemas/infinispan-config-14.0.xsd"
+    xmlns="urn:infinispan:config:14.0">
+  <cache-container name="keycloak">
+    <global-state enabled="true">
+      <persistent-location path="/opt/keycloak/data/persistent"/>
+      <shared-persistent-location path="/opt/keycloak/data/shared"/>
+      <temporary-location path="/opt/keycloak/data/tmp"/>
+    </global-state>
+    <!-- Define caches with persistence -->
+    <distributed-cache name="sessions" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/sessions"/>
+      </persistence>
+    </distributed-cache>
+    <distributed-cache name="authenticationSessions" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/auth-sessions"/>
+      </persistence>
+    </distributed-cache>
+    <distributed-cache name="offlineSessions" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/offline-sessions"/>
+      </persistence>
+    </distributed-cache>
+    <distributed-cache name="clientSessions" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/client-sessions"/>
+      </persistence>
+    </distributed-cache>
+    <distributed-cache name="offlineClientSessions" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/offline-client-sessions"/>
+      </persistence>
+    </distributed-cache>
+    <distributed-cache name="loginFailures" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/login-failures"/>
+      </persistence>
+    </distributed-cache>
+    <distributed-cache name="work" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/work"/>
+      </persistence>
+    </distributed-cache>
+    <distributed-cache name="actionTokens" owners="2">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/action-tokens"/>
+      </persistence>
+    </distributed-cache>
+    <!-- Add internal caches used by Infinispan -->
+    <replicated-cache name="org.infinispan.PERMISSIONS">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/permissions"/>
+      </persistence>
+    </replicated-cache>
+    <replicated-cache name="org.infinispan.ROLES">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/roles"/>
+      </persistence>
+    </replicated-cache>
+    <replicated-cache name="org.infinispan.CONFIG">
+      <persistence>
+        <file-store path="/opt/keycloak/data/persistent/config"/>
+      </persistence>
+    </replicated-cache>
+  </cache-container>
+</infinispan>

@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kc-with-sql
+spec:
+  # replicas: 1
+  selector:
+    matchLabels:
+      app: kc-with-sql
+  template:
+    metadata:
+      labels:
+        app: kc-with-sql
+    spec:
+      containers:
+        - name: kc-with-sql
+          image: quay.io/keycloak/keycloak:24.0.1
+          # args: ["start-dev"]
+          args:
+            - start
+            - --metrics-enabled=true
+            # - --http-relative-path=/auth
+            - --db=mysql
+            - --hostname-strict=false
+          ports:
+            - name: kc-d-port
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1.5"
+              memory: 2Gi
+          env:
+            - name: KC_DB
+              value: "mysql"
+            - name: KC_DB_URL
+              value: "jdbc:mysql://10.100.241.15:3306/salam_keycloak"
+            - name: KC_DB_USERNAME
+              value: "root"
+            - name: KC_DB_PASSWORD
+              value: "yourRootPassword"
+            - name: KEYCLOAK_ADMIN
+              value: "admin"
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              value: "pass123"
+            - name: QUARKUS_DATASOURCE_JDBC_ACQUISITION_TIMEOUT
+              value: "60S"
+            - name: QUARKUS_DATASOURCE_POOL_MAX_SIZE
+              value: "100"
+            - name: QUARKUS_DATASOURCE_POOL_MIN_SIZE
+              value: "35"
+            - name: KC_FEATURES
+              value: "preview,token-exchange,authorization"
+            - name: KC_DB_VALIDATE_ON_MATCH
+              value: "true"
+            - name: QUARKUS_THREAD_POOL_PREFILL
+              value: "true"
+            - name: QUARKUS_DATASOURCE_JDBC_IDLE_REMOVAL_INTERVAL # remove idle connections
+              value: "120"
+            - name: QUARKUS_HTTP_IDLE_TIMEOUT # checking for connection leak
+              value: "120"
+            - name: KC_CACHE_CONFIG_FILE
+              value: "/opt/keycloak/conf/cache-ispn.xml"
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HTTPS_ENABLED
+              value: "false"
+            - name: QUARKUS_TRANSACTION_MANAGER_ENABLE_RECOVERY # ths is to avoid trnsction isues since the mysql is confgred
+              value: "true"
+            # - name: QUARKUS_LOG_CATEGORY__ORG_INFINISPAN__LEVEL #debugging cache issues
+            #   value: "DEBUG"
+          volumeMounts:
+            - name: keycloak-data
+              mountPath: /opt/keycloak/data
+            - name: kc-cache-config
+              mountPath: /opt/keycloak/conf/cache-ispn.xml # Storing cache here in persisted volume. It will reduce round-trips to database
+              subPath: cache-ispn.xml
+          readinessProbe:
+            httpGet:
+              path: /realms/master
+              port: 8080
+            initialDelaySeconds: 50
+            periodSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: keycloak-data
+          persistentVolumeClaim:
+            claimName: keycloak-data-pvc
+        - name: kc-cache-config
+          configMap:
+            name: kc-ispn-cache-config
